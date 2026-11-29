@@ -106,13 +106,14 @@ public partial class MainWindow : Window
     private static bool _tooltipClassHandlerRegistered;
     private System.Windows.Forms.NotifyIcon? _trayIcon;
     private System.Windows.Forms.ToolStripMenuItem? _trayPresetsMenu;
+    private System.Windows.Forms.ToolStripMenuItem? _trayToggleEqItem;
+    private System.Windows.Forms.ToolStripMenuItem? _trayToggleLoudItem;
+    private System.Windows.Forms.ToolStripMenuItem? _trayToggleKaraokeItem;
     private HwndSource? _hwndSource;
     private bool _hotkeysRegistered;
 
     // Win32 Global Hotkeys
     private const int WM_HOTKEY = 0x0312;
-    private const uint MOD_ALT = 0x0001;
-    private const uint MOD_CONTROL = 0x0002;
     private const uint MOD_NOREPEAT = 0x4000;
 
     private const int HOTKEY_ID_TOGGLE_EQ = 9001;
@@ -249,6 +250,9 @@ public partial class MainWindow : Window
             ApplyTooltipStateAcrossOpenWindows(_appSettings.TooltipsEnabled);
             MnuShowIdleHints.IsChecked = _appSettings.ShowIdleHints;
             ApplyIdleHintPreference();
+            MnuEnableGlobalHotkeys.IsChecked = _appSettings.GlobalHotkeysEnabled;
+            ChkGlobalHotkeys.IsChecked = _appSettings.GlobalHotkeysEnabled;
+            UpdateGlobalHotkeysUiSummary();
             BtnAutoGain.IsChecked = _appSettings.AutoGainEnabled;
             BtnAutoGain.Content = $"Auto {_appSettings.AutoGainCeilingPercent}%";
 
@@ -290,9 +294,13 @@ public partial class MainWindow : Window
         _hwndSource = HwndSource.FromHwnd(helper.Handle);
         _hwndSource?.AddHook(WndProc);
 
-        if (ChkGlobalHotkeys.IsChecked == true)
+        if (_appSettings.GlobalHotkeysEnabled)
         {
             RegisterGlobalHotkeys();
+        }
+        else
+        {
+            UpdateGlobalHotkeysUiSummary();
         }
     }
 
@@ -558,20 +566,30 @@ public partial class MainWindow : Window
 
             menu.Items.Add(new System.Windows.Forms.ToolStripSeparator());
 
-            var toggleEqItem = new System.Windows.Forms.ToolStripMenuItem("Toggle 10-Band Equalizer (Ctrl+Alt+E)");
-            toggleEqItem.Click += (_, _) => Dispatcher.Invoke(ToggleEqualizerShortcut);
-            menu.Items.Add(toggleEqItem);
+            _trayToggleEqItem = new System.Windows.Forms.ToolStripMenuItem("Toggle 10-Band Equalizer");
+            _trayToggleEqItem.Click += (_, _) => Dispatcher.Invoke(ToggleEqualizerShortcut);
+            menu.Items.Add(_trayToggleEqItem);
 
             _trayPresetsMenu = new System.Windows.Forms.ToolStripMenuItem("Quick-Switch EQ Preset");
             menu.Items.Add(_trayPresetsMenu);
 
-            var toggleLoudItem = new System.Windows.Forms.ToolStripMenuItem("Toggle Loudness Equalization (Ctrl+Alt+L)");
-            toggleLoudItem.Click += (_, _) => Dispatcher.Invoke(ToggleLoudnessShortcut);
-            menu.Items.Add(toggleLoudItem);
+            _trayToggleLoudItem = new System.Windows.Forms.ToolStripMenuItem("Toggle Loudness Equalization");
+            _trayToggleLoudItem.Click += (_, _) => Dispatcher.Invoke(ToggleLoudnessShortcut);
+            menu.Items.Add(_trayToggleLoudItem);
 
-            var toggleKaraokeItem = new System.Windows.Forms.ToolStripMenuItem("Toggle Voice Cancellation (Ctrl+Alt+K)");
-            toggleKaraokeItem.Click += (_, _) => Dispatcher.Invoke(ToggleKaraokeShortcut);
-            menu.Items.Add(toggleKaraokeItem);
+            _trayToggleKaraokeItem = new System.Windows.Forms.ToolStripMenuItem("Toggle Voice Cancellation");
+            _trayToggleKaraokeItem.Click += (_, _) => Dispatcher.Invoke(ToggleKaraokeShortcut);
+            menu.Items.Add(_trayToggleKaraokeItem);
+
+            menu.Items.Add(new System.Windows.Forms.ToolStripSeparator());
+
+            var configHotkeysItem = new System.Windows.Forms.ToolStripMenuItem("Configure Global Hotkeys...");
+            configHotkeysItem.Click += (_, _) => Dispatcher.Invoke(() =>
+            {
+                RestoreFromTray();
+                OpenGlobalHotkeysConfigDialog();
+            });
+            menu.Items.Add(configHotkeysItem);
 
             menu.Items.Add(new System.Windows.Forms.ToolStripSeparator());
 
@@ -3123,7 +3141,7 @@ public partial class MainWindow : Window
     }
 
     // =========================================================================
-    // GLOBAL IN-GAME HOTKEYS (Ctrl+Alt+E / N / L / K)
+    // GLOBAL IN-GAME HOTKEYS (OPT-IN, PERSISTENT & USER-CONFIGURABLE)
     // =========================================================================
 
     private void ChkGlobalHotkeys_Changed(object sender, RoutedEventArgs e)
@@ -3131,40 +3149,149 @@ public partial class MainWindow : Window
         if (_suppressUiEvents)
             return;
 
-        if (ChkGlobalHotkeys.IsChecked == true)
+        SetGlobalHotkeysEnabled(ChkGlobalHotkeys.IsChecked == true);
+    }
+
+    private void MnuEnableGlobalHotkeys_Click(object sender, RoutedEventArgs e)
+    {
+        if (_suppressUiEvents)
+            return;
+
+        SetGlobalHotkeysEnabled(MnuEnableGlobalHotkeys.IsChecked);
+    }
+
+    private void MnuConfigureHotkeys_Click(object sender, RoutedEventArgs e)
+    {
+        OpenGlobalHotkeysConfigDialog();
+    }
+
+    private void OpenGlobalHotkeysConfigDialog()
+    {
+        // Temporarily unregister while user presses keys inside the capture dialog so current bindings don't fire!
+        bool wasRegistered = _hotkeysRegistered;
+        if (wasRegistered)
+        {
+            UnregisterGlobalHotkeys();
+        }
+
+        var dlg = new GlobalHotkeysWindow(_appSettings) { Owner = this };
+        ApplyTooltipStateAcrossOpenWindows(_appSettings.TooltipsEnabled);
+        bool? ok = dlg.ShowDialog();
+
+        if (ok == true)
+        {
+            _appSettings.GlobalHotkeysEnabled = dlg.GlobalHotkeysEnabledResult;
+            _appSettings.HotkeyToggleEq = dlg.HotkeyToggleEqResult;
+            _appSettings.HotkeyNextPreset = dlg.HotkeyNextPresetResult;
+            _appSettings.HotkeyToggleLoudness = dlg.HotkeyToggleLoudnessResult;
+            _appSettings.HotkeyToggleKaraoke = dlg.HotkeyToggleKaraokeResult;
+            _studio.Presets.SaveAppSettings(_appSettings);
+
+            SetGlobalHotkeysEnabled(_appSettings.GlobalHotkeysEnabled, alreadySaved: true);
+        }
+        else if (wasRegistered && _appSettings.GlobalHotkeysEnabled)
+        {
+            RegisterGlobalHotkeys();
+        }
+    }
+
+    private void SetGlobalHotkeysEnabled(bool enabled, bool alreadySaved = false)
+    {
+        _appSettings.GlobalHotkeysEnabled = enabled;
+        if (!alreadySaved)
+        {
+            _studio.Presets.SaveAppSettings(_appSettings);
+        }
+
+        bool prev = _suppressUiEvents;
+        _suppressUiEvents = true;
+        try
+        {
+            if (ChkGlobalHotkeys != null) ChkGlobalHotkeys.IsChecked = enabled;
+            if (MnuEnableGlobalHotkeys != null) MnuEnableGlobalHotkeys.IsChecked = enabled;
+        }
+        finally
+        {
+            _suppressUiEvents = prev;
+        }
+
+        if (enabled)
         {
             RegisterGlobalHotkeys();
         }
         else
         {
             UnregisterGlobalHotkeys();
-            SetStatus("Global In-Game Hotkeys disabled.");
+            UpdateGlobalHotkeysUiSummary();
+            SetStatus("Global Hotkeys disabled — zero keyboard shortcuts are registered anywhere in Windows.");
         }
+    }
+
+    private void EnsureDefaultHotkeyBindingsInitialized()
+    {
+        _appSettings.HotkeyToggleEq ??= GlobalHotkeyBinding.CreateDefault(0x45u);
+        _appSettings.HotkeyNextPreset ??= GlobalHotkeyBinding.CreateDefault(0x4Eu);
+        _appSettings.HotkeyToggleLoudness ??= GlobalHotkeyBinding.CreateDefault(0x4Cu);
+        _appSettings.HotkeyToggleKaraoke ??= GlobalHotkeyBinding.CreateDefault(0x4Bu);
     }
 
     private void RegisterGlobalHotkeys()
     {
-        if (_hwndSource == null || _hotkeysRegistered)
+        if (_hwndSource == null)
             return;
 
-        IntPtr hwnd = _hwndSource.Handle;
-        uint mods = MOD_CONTROL | MOD_ALT | MOD_NOREPEAT;
+        UnregisterGlobalHotkeys();
+        EnsureDefaultHotkeyBindingsInitialized();
 
-        bool ok1 = RegisterHotKey(hwnd, HOTKEY_ID_TOGGLE_EQ, mods, 0x45);       // 'E'
-        bool ok2 = RegisterHotKey(hwnd, HOTKEY_ID_NEXT_PRESET, mods, 0x4E);     // 'N'
-        bool ok3 = RegisterHotKey(hwnd, HOTKEY_ID_TOGGLE_LOUDNESS, mods, 0x4C); // 'L'
-        bool ok4 = RegisterHotKey(hwnd, HOTKEY_ID_TOGGLE_KARAOKE, mods, 0x4B);  // 'K'
-
-        _hotkeysRegistered = ok1 || ok2 || ok3 || ok4;
-        if (_hotkeysRegistered)
+        if (!_appSettings.GlobalHotkeysEnabled)
         {
-            TxtRightStatus.Text = "Global Hotkeys Active (Ctrl+Alt+E/N/L/K) • Non-Admin RPC Active";
+            UpdateGlobalHotkeysUiSummary();
+            return;
+        }
+
+        IntPtr hwnd = _hwndSource.Handle;
+        int registeredCount = 0;
+        var failed = new List<string>();
+
+        void TryReg(int id, GlobalHotkeyBinding b, string label)
+        {
+            if (!b.IsAssigned)
+                return;
+            if (RegisterHotKey(hwnd, id, b.Modifiers | MOD_NOREPEAT, b.VirtualKey))
+            {
+                registeredCount++;
+            }
+            else
+            {
+                failed.Add($"{label} ({b.DisplayText})");
+            }
+        }
+
+        TryReg(HOTKEY_ID_TOGGLE_EQ, _appSettings.HotkeyToggleEq, "Toggle EQ");
+        TryReg(HOTKEY_ID_NEXT_PRESET, _appSettings.HotkeyNextPreset, "Next Preset");
+        TryReg(HOTKEY_ID_TOGGLE_LOUDNESS, _appSettings.HotkeyToggleLoudness, "Loudness");
+        TryReg(HOTKEY_ID_TOGGLE_KARAOKE, _appSettings.HotkeyToggleKaraoke, "Voice Cancel");
+
+        _hotkeysRegistered = registeredCount > 0;
+        UpdateGlobalHotkeysUiSummary();
+
+        if (failed.Count > 0)
+        {
+            SetStatus($"Registered {registeredCount} global hotkey(s); already in use by another app: {string.Join(", ", failed)}");
+        }
+        else if (registeredCount > 0)
+        {
+            SetStatus($"Global Hotkeys enabled ({registeredCount} active). Customize or disable anytime via ⚙ Settings → Configure Global Hotkeys.");
+        }
+        else
+        {
+            SetStatus("Global Hotkeys enabled, but all 4 shortcuts are cleared. Click 'Configure Global Hotkeys...' to assign keys.");
         }
     }
 
     private void UnregisterGlobalHotkeys()
     {
-        if (_hwndSource == null || !_hotkeysRegistered)
+        if (_hwndSource == null)
             return;
 
         IntPtr hwnd = _hwndSource.Handle;
@@ -3173,7 +3300,45 @@ public partial class MainWindow : Window
         UnregisterHotKey(hwnd, HOTKEY_ID_TOGGLE_LOUDNESS);
         UnregisterHotKey(hwnd, HOTKEY_ID_TOGGLE_KARAOKE);
         _hotkeysRegistered = false;
-        TxtRightStatus.Text = "Open-Source Community Edition • Non-Admin RPC Active";
+    }
+
+    private void UpdateGlobalHotkeysUiSummary()
+    {
+        EnsureDefaultHotkeyBindingsInitialized();
+        bool on = _appSettings.GlobalHotkeysEnabled;
+
+        if (TxtGlobalHotkeysSummary != null)
+        {
+            TxtGlobalHotkeysSummary.Text = on
+                ? $"Active Hotkeys: {_appSettings.HotkeyToggleEq.DisplayText} (EQ) • {_appSettings.HotkeyNextPreset.DisplayText} (Next Preset) • {_appSettings.HotkeyToggleLoudness.DisplayText} (Loudness) • {_appSettings.HotkeyToggleKaraoke.DisplayText} (Voice Cancel)"
+                : "Global Hotkeys: Disabled (default — zero keys captured; Polish / European AltGr keys unaffected)";
+        }
+
+        if (TxtRightStatus != null)
+        {
+            TxtRightStatus.Text = on && _hotkeysRegistered
+                ? "Global Hotkeys Active (Custom Opt-In) • Non-Admin RPC Active"
+                : "Open-Source Community Edition • Non-Admin RPC Active";
+        }
+
+        if (_trayToggleEqItem != null)
+        {
+            _trayToggleEqItem.Text = on && _appSettings.HotkeyToggleEq.IsAssigned
+                ? $"Toggle 10-Band Equalizer ({_appSettings.HotkeyToggleEq.DisplayText})"
+                : "Toggle 10-Band Equalizer";
+        }
+        if (_trayToggleLoudItem != null)
+        {
+            _trayToggleLoudItem.Text = on && _appSettings.HotkeyToggleLoudness.IsAssigned
+                ? $"Toggle Loudness Equalization ({_appSettings.HotkeyToggleLoudness.DisplayText})"
+                : "Toggle Loudness Equalization";
+        }
+        if (_trayToggleKaraokeItem != null)
+        {
+            _trayToggleKaraokeItem.Text = on && _appSettings.HotkeyToggleKaraoke.IsAssigned
+                ? $"Toggle Voice Cancellation ({_appSettings.HotkeyToggleKaraoke.DisplayText})"
+                : "Toggle Voice Cancellation";
+        }
     }
 
     private IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)

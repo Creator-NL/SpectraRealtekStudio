@@ -829,6 +829,9 @@
                                 <MenuItem x:Name="MnuShowTooltips" Header="Show Helpful Tooltips" IsCheckable="True" IsChecked="True" Click="MnuShowTooltips_Click"/>
                                 <MenuItem x:Name="MnuShowIdleHints" Header="Show Startup Hints &amp; Idle Notices" IsCheckable="True" IsChecked="True" Click="MnuShowIdleHints_Click"/>
                                 <Separator Background="{StaticResource Line}" Margin="4,4"/>
+                                <MenuItem x:Name="MnuEnableGlobalHotkeys" Header="Enable Global Hotkeys (Opt-In)" IsCheckable="True" IsChecked="False" Click="MnuEnableGlobalHotkeys_Click"/>
+                                <MenuItem Header="Configure Global Hotkeys..." Click="MnuConfigureHotkeys_Click"/>
+                                <Separator Background="{StaticResource Line}" Margin="4,4"/>
                                 <MenuItem Header="Auto-Gain Peak Ceiling">
                                     <MenuItem x:Name="MnuCeiling70" Header="70% Peak Ceiling (Extra Headroom)" Tag="70" IsCheckable="True" Click="MnuAutoGainCeiling_Click"/>
                                     <MenuItem x:Name="MnuCeiling75" Header="75% Peak Ceiling" Tag="75" IsCheckable="True" Click="MnuAutoGainCeiling_Click"/>
@@ -1048,10 +1051,10 @@
 
                                     <CheckBox x:Name="ChkLoudnessEq" Content="Loudness Equalization (Reduces perceived volume differences)" FontWeight="SemiBold"
                                               Checked="PlaybackEffectToggle_Changed" Unchecked="PlaybackEffectToggle_Changed"
-                                              ToolTip="Automatically evens out quiet dialogue and loud explosions/tracks using Realtek's built-in dynamics normalizer (Global Hotkey: Ctrl+Alt+L)"/>
+                                              ToolTip="Automatically evens out quiet dialogue and loud explosions/tracks using Realtek's built-in dynamics normalizer (optional Global Hotkey configurable in ⚙ Settings)"/>
                                     <CheckBox x:Name="ChkVoiceCancellation" Content="Voice Cancellation (Mutes center vocals for Karaoke playback)" FontWeight="SemiBold"
                                               Checked="PlaybackEffectToggle_Changed" Unchecked="PlaybackEffectToggle_Changed"
-                                              ToolTip="Cancels center-panned lead vocals in stereo music tracks for Karaoke singing (Global Hotkey: Ctrl+Alt+K)"/>
+                                              ToolTip="Cancels center-panned lead vocals in stereo music tracks for Karaoke singing (optional Global Hotkey configurable in ⚙ Settings)"/>
 
                                     <Border Background="{StaticResource PanelAlt}" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="4" Padding="12,10" Margin="0,12,0,0">
                                         <StackPanel>
@@ -1504,11 +1507,13 @@
                                 <StackPanel Orientation="Horizontal" Margin="0,6,0,8">
                                     <Button x:Name="BtnApplyDriverTweaks" Content="Apply Driver Tweaks" Style="{StaticResource AccentButton}" Click="BtnApplyDriverTweaks_Click"
                                             ToolTip="Save the checked kernel driver GlobalSettings and PowerSettings tweaks to the Realtek driver"/>
-                                    <CheckBox x:Name="ChkGlobalHotkeys" Content="Enable Global Hotkeys (Ctrl+Alt+E / N / L / K)" IsChecked="True"
+                                    <CheckBox x:Name="ChkGlobalHotkeys" Content="Enable Global Hotkeys (Opt-In)" IsChecked="False"
                                               Checked="ChkGlobalHotkeys_Changed" Unchecked="ChkGlobalHotkeys_Changed" VerticalAlignment="Center"
-                                              ToolTip="Register system-wide keyboard shortcuts so you can toggle EQ, cycle presets, Loudness, and Karaoke even inside full-screen games"/>
+                                              ToolTip="Disabled by default so zero keys (including Polish / European AltGr combos) are captured. Check to opt in, or click Configure to customize shortcuts."/>
+                                    <Button Content="Configure Hotkeys..." Padding="10,4" FontSize="11.5" Margin="4,0,0,0" Click="MnuConfigureHotkeys_Click"
+                                            ToolTip="Customize or disable individual system-wide shortcuts (safe default: Ctrl+Shift+Alt+E/N/L/K)"/>
                                 </StackPanel>
-                                <TextBlock Text="Hotkeys: Ctrl+Alt+E (Toggle EQ) • Ctrl+Alt+N (Next EQ Preset) • Ctrl+Alt+L (Loudness) • Ctrl+Alt+K (Voice Cancel)"
+                                <TextBlock x:Name="TxtGlobalHotkeysSummary" Text="Global Hotkeys: Disabled (default — zero keys captured)"
                                            Foreground="{StaticResource Muted}" FontSize="10.5" TextWrapping="Wrap"/>
                             </StackPanel>
                         </Border>

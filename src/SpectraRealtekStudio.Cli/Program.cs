@@ -603,6 +603,44 @@ internal static class Program
         Console.WriteLine("  [PASS] 13. 24 dB/oct LR4 & 4-Subband Mid/Side DJ Stems (Vocal, Instru w/ Full Bass, Bass Solo, Kick & HiHat Kill @ 192 kHz) verified.");
         passed++;
 
+        // 14. Opt-In Configurable Global Hotkeys & AltGr Safety Check (Issue #6)
+        {
+            var defSettings = new AppUserSettings();
+            if (defSettings.GlobalHotkeysEnabled)
+                throw new InvalidOperationException("GlobalHotkeysEnabled must default to false (opt-in) so zero keys are captured on startup.");
+
+            var defaults = new[]
+            {
+                defSettings.HotkeyToggleEq,
+                defSettings.HotkeyNextPreset,
+                defSettings.HotkeyToggleLoudness,
+                defSettings.HotkeyToggleKaraoke
+            };
+            foreach (var b in defaults)
+            {
+                if (b.UsesAltGrConflictModifiers)
+                    throw new InvalidOperationException($"Default hotkey '{b.DisplayText}' conflicts with European AltGr (Ctrl+Alt)!");
+            }
+
+            if (!string.Equals(defSettings.HotkeyToggleEq.DisplayText, "Ctrl+Shift+Alt+E", StringComparison.Ordinal))
+                throw new InvalidOperationException($"Unexpected default Toggle EQ hotkey label: '{defSettings.HotkeyToggleEq.DisplayText}'");
+
+            var altGrRisk = new GlobalHotkeyBinding
+            {
+                Enabled = true,
+                Modifiers = GlobalHotkeyBinding.ModControl | GlobalHotkeyBinding.ModAlt,
+                VirtualKey = 0x45u
+            };
+            if (!altGrRisk.UsesAltGrConflictModifiers)
+                throw new InvalidOperationException("UsesAltGrConflictModifiers failed to flag plain Ctrl+Alt+E!");
+
+            var cleared = new GlobalHotkeyBinding { Enabled = false, VirtualKey = 0 };
+            if (cleared.IsAssigned || !string.Equals(cleared.DisplayText, "Disabled", StringComparison.Ordinal))
+                throw new InvalidOperationException("Cleared hotkey binding did not report Disabled.");
+        }
+        Console.WriteLine("  [PASS] 14. Opt-In Global Hotkeys (OFF by default, AltGr-safe Ctrl+Shift+Alt defaults & conflict detector) verified.");
+        passed++;
+
         Console.WriteLine($"All {passed}/{passed} verification checks PASSED.");
         return 0;
     }

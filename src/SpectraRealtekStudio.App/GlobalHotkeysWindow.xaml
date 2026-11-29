@@ -1,0 +1,139 @@
+<Window x:Class="SpectraRealtekStudio.App.GlobalHotkeysWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Global Hotkeys Configuration — Spectra Realtek Studio"
+        Width="600" Height="455" ResizeMode="NoResize"
+        WindowStartupLocation="CenterOwner"
+        Background="{StaticResource Bg}" Foreground="{StaticResource Text}"
+        FontFamily="Segoe UI"
+        PreviewKeyDown="Window_PreviewKeyDown">
+    <Window.Resources>
+        <Style TargetType="Button">
+            <Setter Property="Foreground" Value="{StaticResource Cyan}"/>
+            <Setter Property="Background" Value="#1A2140"/>
+            <Setter Property="BorderBrush" Value="{StaticResource Line}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Padding" Value="11,5"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="FontFamily" Value="Segoe UI Semibold"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}" Padding="{TemplateBinding Padding}" CornerRadius="4">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#263160"/>
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource Cyan}"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.4"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="CyanPrimaryBtn" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+            <Setter Property="Foreground" Value="#070A12"/>
+            <Setter Property="Background" Value="{StaticResource Cyan}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource Cyan}"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+        </Style>
+    </Window.Resources>
+
+    <Grid Margin="18">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- Header -->
+        <StackPanel Grid.Row="0" Margin="0,0,0,12">
+            <TextBlock Text="GLOBAL IN-GAME HOTKEYS (OPT-IN)" Foreground="{StaticResource Cyan}" FontWeight="Bold" FontSize="15"/>
+            <TextBlock Text="Disabled by default so zero keys (including Polish / European AltGr characters like ę, ń, ł, €) are ever blocked."
+                       Foreground="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,0"/>
+        </StackPanel>
+
+        <!-- Master Toggle -->
+        <Border Grid.Row="1" Background="{StaticResource CardBg}" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="6" Padding="12,10" Margin="0,0,0,12">
+            <CheckBox x:Name="ChkEnableHotkeys" Content="Enable System-Wide Global Hotkeys (uses standard Win32 RegisterHotKey — zero keyboard hooks)"
+                      Foreground="{StaticResource Text}" FontWeight="SemiBold" FontSize="12.5" VerticalContentAlignment="Center"
+                      Checked="ChkEnableHotkeys_Changed" Unchecked="ChkEnableHotkeys_Changed"/>
+        </Border>
+
+        <!-- 4 Shortcut Rows -->
+        <Border Grid.Row="2" Background="{StaticResource CardBg}" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="6" Padding="14,10">
+            <Grid x:Name="GridHotkeyRows">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="175"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <!-- Row 0: Toggle EQ -->
+                <TextBlock Grid.Row="0" Grid.Column="0" Text="Toggle 10-Band Equalizer" VerticalAlignment="Center" FontWeight="SemiBold" Margin="0,7"/>
+                <Border Grid.Row="0" Grid.Column="1" Background="#0A0E1B" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="4" Padding="8,5" Margin="0,5,8,5">
+                    <TextBlock x:Name="TxtBindEq" Text="Ctrl+Shift+Alt+E" Foreground="{StaticResource Cyan}" FontFamily="Consolas" FontWeight="Bold" HorizontalAlignment="Center"/>
+                </Border>
+                <Button x:Name="BtnSetEq" Grid.Row="0" Grid.Column="2" Content="Set Key..." Width="90" Margin="0,5,6,5" Click="BtnCapture_Click" Tag="0"/>
+                <Button Grid.Row="0" Grid.Column="3" Content="Clear" Width="58" Margin="0,5,0,5" Click="BtnClear_Click" Tag="0"/>
+
+                <!-- Row 1: Next EQ Preset -->
+                <TextBlock Grid.Row="1" Grid.Column="0" Text="Cycle Next EQ Preset" VerticalAlignment="Center" FontWeight="SemiBold" Margin="0,7"/>
+                <Border Grid.Row="1" Grid.Column="1" Background="#0A0E1B" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="4" Padding="8,5" Margin="0,5,8,5">
+                    <TextBlock x:Name="TxtBindPreset" Text="Ctrl+Shift+Alt+N" Foreground="{StaticResource Cyan}" FontFamily="Consolas" FontWeight="Bold" HorizontalAlignment="Center"/>
+                </Border>
+                <Button x:Name="BtnSetPreset" Grid.Row="1" Grid.Column="2" Content="Set Key..." Width="90" Margin="0,5,6,5" Click="BtnCapture_Click" Tag="1"/>
+                <Button Grid.Row="1" Grid.Column="3" Content="Clear" Width="58" Margin="0,5,0,5" Click="BtnClear_Click" Tag="1"/>
+
+                <!-- Row 2: Toggle Loudness -->
+                <TextBlock Grid.Row="2" Grid.Column="0" Text="Toggle Loudness Equalization" VerticalAlignment="Center" FontWeight="SemiBold" Margin="0,7"/>
+                <Border Grid.Row="2" Grid.Column="1" Background="#0A0E1B" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="4" Padding="8,5" Margin="0,5,8,5">
+                    <TextBlock x:Name="TxtBindLoudness" Text="Ctrl+Shift+Alt+L" Foreground="{StaticResource Cyan}" FontFamily="Consolas" FontWeight="Bold" HorizontalAlignment="Center"/>
+                </Border>
+                <Button x:Name="BtnSetLoudness" Grid.Row="2" Grid.Column="2" Content="Set Key..." Width="90" Margin="0,5,6,5" Click="BtnCapture_Click" Tag="2"/>
+                <Button Grid.Row="2" Grid.Column="3" Content="Clear" Width="58" Margin="0,5,0,5" Click="BtnClear_Click" Tag="2"/>
+
+                <!-- Row 3: Toggle Voice Cancel / Karaoke -->
+                <TextBlock Grid.Row="3" Grid.Column="0" Text="Toggle Voice Cancellation (Karaoke)" VerticalAlignment="Center" FontWeight="SemiBold" Margin="0,7"/>
+                <Border Grid.Row="3" Grid.Column="1" Background="#0A0E1B" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="4" Padding="8,5" Margin="0,5,8,5">
+                    <TextBlock x:Name="TxtBindKaraoke" Text="Ctrl+Shift+Alt+K" Foreground="{StaticResource Cyan}" FontFamily="Consolas" FontWeight="Bold" HorizontalAlignment="Center"/>
+                </Border>
+                <Button x:Name="BtnSetKaraoke" Grid.Row="3" Grid.Column="2" Content="Set Key..." Width="90" Margin="0,5,6,5" Click="BtnCapture_Click" Tag="3"/>
+                <Button Grid.Row="3" Grid.Column="3" Content="Clear" Width="58" Margin="0,5,0,5" Click="BtnClear_Click" Tag="3"/>
+            </Grid>
+        </Border>
+
+        <!-- Dynamic Capture Prompt / AltGr Safety Warning -->
+        <TextBlock x:Name="TxtHintBanner" Grid.Row="3" Margin="0,10,0,12" FontSize="11.5" TextWrapping="Wrap"
+                   Foreground="{StaticResource Muted}"
+                   Text="Tip: Click 'Set Key...' and press any modifier + key combo (such as Ctrl+Shift+F9 or Ctrl+Shift+Alt+E). Press Esc to cancel capture."/>
+
+        <!-- Footer Buttons -->
+        <Grid Grid.Row="4">
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
+                <Button Content="Reset Safe Defaults" Margin="0,0,8,0" Click="BtnResetDefaults_Click"/>
+                <Button Content="Disable All" Foreground="{StaticResource Red}" Click="BtnDisableAll_Click"/>
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button Content="Cancel" Width="84" Margin="0,0,8,0" Click="BtnCancel_Click"/>
+                <Button Content="Save &amp; Apply" Width="116" Style="{StaticResource CyanPrimaryBtn}" Click="BtnSave_Click"/>
+            </StackPanel>
+        </Grid>
+    </Grid>
+</Window>

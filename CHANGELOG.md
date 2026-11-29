@@ -2,6 +2,20 @@
 
 All notable changes to **Spectra Realtek Studio** are documented in this file.
 
+## [1.1.2] — 2026-11-30
+
+### Fixed
+- **Fixed Global Hotkeys Blocking Polish & European `AltGr` Characters (GitHub Issue `#6`)**:
+  - **Global Hotkeys are now OFF by default (Opt-In)** and persisted cleanly in `settings.json` — zero system-wide keys are registered unless you explicitly enable them.
+  - Changed safe default hotkey modifiers from `Ctrl + Alt` (which Windows translates to `AltGr` on Polish, German, Dutch, and European layouts, blocking `ę`, `ń`, `ł`, `€`) to **`Ctrl + Shift + Alt`** (`Ctrl+Shift+Alt+E / N / L / K`).
+- **Added Configurable Global Hotkeys Window (`⚙ Settings → Configure Global Hotkeys...` & Tab 6)**:
+  - Easily toggle system-wide hotkeys on/off from the `⚙` Settings menu, Tab 6, or System Tray.
+  - Click **`Set Key...`** to rebind any of the 4 shortcuts to your preferred custom key combination, click **`Clear`** to disable individual shortcuts, or click **`Reset Safe Defaults`** / **`Disable All`**.
+  - Displays a live `AltGr` safety warning if a user manually binds plain `Ctrl + Alt + Key`.
+- Expanded automated CLI verification suite (`SpectraRealtekStudio.Cli.exe test`) to **14/14 checks**.
+
+---
+
 ## [1.1.1] — 2026-11-25
 
 Precision DJ Mixing Studio & Pop-Out Visualizer Upgrade — adding **2-Point Manual BPM Calibration**, **16x Sample-Accurate Waveform Zoom**, **Per-Track Saved Beat Grids, Gains & Cue Points**, **24 dB/oct Linkwitz-Riley & 4-Subband Mid/Side Stems**, **2-Deck Master Gain (`MSTR`)**, **Neon Grab-Glow Studio Faders**, and a **Freely Resizable Pop-Out 60 FPS Visualizer**!

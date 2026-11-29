@@ -2,7 +2,7 @@
   <img src="assets/social-preview.png" alt="Spectra Realtek Studio — Full HDA &amp; RltkAPO64 Control Console" width="100%" />
   <br /><br />
   <p>
-    <a href="https://github.com/Creator-NL/SpectraRealtekStudio/releases"><img src="https://img.shields.io/badge/Download-v1.1.1%20Setup%20%26%20Portable-22E8FF?style=for-the-badge" alt="Download Release v1.1.1" /></a>
+    <a href="https://github.com/Creator-NL/SpectraRealtekStudio/releases"><img src="https://img.shields.io/badge/Download-v1.1.2%20Setup%20%26%20Portable-22E8FF?style=for-the-badge" alt="Download Release v1.1.2" /></a>
     <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-22E87A?style=for-the-badge" alt="MIT License" /></a>
     <img src="https://img.shields.io/badge/Platform-Windows%2010%2F11%20x64-151C36?style=for-the-badge" alt="Windows x64" />
     <img src="https://img.shields.io/badge/Telemetry-Zero%20%2F%20100%25%20Offline-FF2BD6?style=for-the-badge" alt="Zero Telemetry" />
@@ -30,8 +30,8 @@ Grab the latest self-contained Windows 10/11 (x64) binaries from the **[GitHub R
 
 | Package | File | Description |
 | :--- | :--- | :--- |
-| **Windows Installer** | `SpectraRealtekStudio-v1.1.1-Setup.exe` | Modern Inno Setup 6 installer with Start Menu shortcuts, optional Desktop icon, and optional *Start minimized to tray on Windows sign-in*. |
-| **Portable Edition** | `SpectraRealtekStudio-v1.1.1-Portable.zip` | Extract anywhere and run `SpectraRealtekStudio.App.exe` directly — zero installation required! Includes `SpectraRealtekStudio.Cli.exe`. |
+| **Windows Installer** | `SpectraRealtekStudio-v1.1.2-Setup.exe` | Modern Inno Setup 6 installer with Start Menu shortcuts, optional Desktop icon, and optional *Start minimized to tray on Windows sign-in*. |
+| **Portable Edition** | `SpectraRealtekStudio-v1.1.2-Portable.zip` | Extract anywhere and run `SpectraRealtekStudio.App.exe` directly — zero installation required! Includes `SpectraRealtekStudio.Cli.exe`. |
 | **Checksums** | `SHA256SUMS.txt` | Verified SHA-256 checksums for both packages. |
 
 ---

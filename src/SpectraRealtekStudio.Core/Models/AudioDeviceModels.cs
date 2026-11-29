@@ -264,10 +264,104 @@ public sealed class StudioProfileExport
     public AudioFormatState? PlaybackFormat { get; set; }
 }
 
+public sealed class GlobalHotkeyBinding
+{
+    public const uint ModAlt = 0x0001u;
+    public const uint ModControl = 0x0002u;
+    public const uint ModShift = 0x0004u;
+    public const uint ModWin = 0x0008u;
+    public const uint SafeDefaultModifiers = ModControl | ModShift | ModAlt; // Ctrl+Shift+Alt (never collides with AltGr!)
+
+    public bool Enabled { get; set; } = true;
+    public uint Modifiers { get; set; } = SafeDefaultModifiers;
+    public uint VirtualKey { get; set; }
+
+    public bool IsAssigned => Enabled && VirtualKey != 0;
+
+    /// <summary>
+    /// True when the binding uses plain Ctrl+Alt (without Shift or Win), which Windows maps to AltGr
+    /// on Polish, German, Dutch, and other European keyboard layouts.
+    /// </summary>
+    public bool UsesAltGrConflictModifiers =>
+        IsAssigned && (Modifiers & 0x000Fu) == (ModControl | ModAlt);
+
+    public string DisplayText => FormatDisplay();
+
+    public static GlobalHotkeyBinding CreateDefault(uint virtualKey) => new()
+    {
+        Enabled = true,
+        Modifiers = SafeDefaultModifiers,
+        VirtualKey = virtualKey
+    };
+
+    public GlobalHotkeyBinding Clone() => new()
+    {
+        Enabled = Enabled,
+        Modifiers = Modifiers,
+        VirtualKey = VirtualKey
+    };
+
+    public string FormatDisplay()
+    {
+        if (!Enabled || VirtualKey == 0)
+            return "Disabled";
+
+        var parts = new List<string>(5);
+        if ((Modifiers & ModControl) != 0) parts.Add("Ctrl");
+        if ((Modifiers & ModShift) != 0) parts.Add("Shift");
+        if ((Modifiers & ModAlt) != 0) parts.Add("Alt");
+        if ((Modifiers & ModWin) != 0) parts.Add("Win");
+        parts.Add(FormatVirtualKeyName(VirtualKey));
+        return string.Join("+", parts);
+    }
+
+    public static string FormatVirtualKeyName(uint vk)
+    {
+        if (vk >= 0x41 && vk <= 0x5A)
+            return ((char)vk).ToString();
+        if (vk >= 0x30 && vk <= 0x39)
+            return ((char)vk).ToString();
+        if (vk >= 0x70 && vk <= 0x87)
+            return $"F{vk - 0x6F}";
+        if (vk >= 0x60 && vk <= 0x69)
+            return $"Num{vk - 0x60}";
+
+        return vk switch
+        {
+            0x20 => "Space",
+            0x21 => "PgUp",
+            0x22 => "PgDn",
+            0x23 => "End",
+            0x24 => "Home",
+            0x25 => "Left",
+            0x26 => "Up",
+            0x27 => "Right",
+            0x28 => "Down",
+            0x2D => "Insert",
+            0x2E => "Delete",
+            0x09 => "Tab",
+            0x0D => "Enter",
+            0xBB => "+",
+            0xBD => "-",
+            0xDB => "[",
+            0xDD => "]",
+            _ => $"VK_0x{vk:X2}"
+        };
+    }
+}
+
 public sealed class AppUserSettings
 {
     public bool TooltipsEnabled { get; set; } = true;
     public bool ShowIdleHints { get; set; } = true;
+    /// <summary>
+    /// Opt-in system-wide global hotkeys (OFF by default so zero keys—including Polish/European AltGr combos—are ever captured unexpectedly).
+    /// </summary>
+    public bool GlobalHotkeysEnabled { get; set; } = false;
+    public GlobalHotkeyBinding HotkeyToggleEq { get; set; } = GlobalHotkeyBinding.CreateDefault(0x45u);       // Ctrl+Shift+Alt+E
+    public GlobalHotkeyBinding HotkeyNextPreset { get; set; } = GlobalHotkeyBinding.CreateDefault(0x4Eu);     // Ctrl+Shift+Alt+N
+    public GlobalHotkeyBinding HotkeyToggleLoudness { get; set; } = GlobalHotkeyBinding.CreateDefault(0x4Cu); // Ctrl+Shift+Alt+L
+    public GlobalHotkeyBinding HotkeyToggleKaraoke { get; set; } = GlobalHotkeyBinding.CreateDefault(0x4Bu);  // Ctrl+Shift+Alt+K
     public double MasterPreampGainDb { get; set; } = 0.0;
     public bool AutoGainEnabled { get; set; } = false;
     public int AutoGainCeilingPercent { get; set; } = 80;
