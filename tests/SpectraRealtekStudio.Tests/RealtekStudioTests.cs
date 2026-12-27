@@ -634,4 +634,114 @@ public class RealtekStudioTests
             studio.ApplyEqualizer(speakers.EndpointId, original.EqualizerEnabled, original.EqualizerBandsDb);
         }
     }
+
+    [Theory]
+    [InlineData(true, 0u, 0u)]       // Stored 0 = no full-range speakers (unchecked in Windows Sound) must be preserved
+    [InlineData(true, 0x3u, 0x3u)]
+    [InlineData(true, 0x3Fu, 0x3Fu)]
+    [InlineData(false, 0u, 0u)]      // Missing property falls back to Windows' default: no full-range speakers
+    public void ResolveFullRangeSpeakersMask_ShouldPreserveStoredZeroAndNotFallBackToAllSpeakers(bool found, uint stored, uint expected)
+    {
+        Assert.Equal(expected, RealtekStudioService.ResolveFullRangeSpeakersMask(found, stored));
+    }
+
+    [Theory]
+    [InlineData(0x3u, 5, 2)]
+    [InlineData(0x33u, 5, 4)]
+    [InlineData(0x3Fu, 5, 6)]
+    [InlineData(0x60Fu, 5, 6)]
+    [InlineData(0x63Fu, 5, 8)]
+    [InlineData(0x107u, 5, 5)]
+    public void ResolveFormatChannelCount_ShouldMapKnownLayoutsAndFallBackForUnknown(uint mask, int fallback, int expected)
+    {
+        Assert.Equal(expected, RealtekStudioService.ResolveFormatChannelCount(mask, fallback));
+    }
+
+    [Theory]
+    [InlineData(2, 0x3u)]
+    [InlineData(4, 0x33u)]
+    [InlineData(6, 0x3Fu)]
+    [InlineData(8, 0x63Fu)]
+    public void DefaultChannelMaskForChannelCount_ShouldMatchWindowsSpeakerMasks(int channels, uint expected)
+    {
+        Assert.Equal(expected, SpeakerTestToneService.DefaultChannelMaskForChannelCount(channels));
+    }
+
+    [Theory]
+    [InlineData(0x3Fu, SpeakerTestChannel.FrontLeft, new int[] { 0 })]
+    [InlineData(0x3Fu, SpeakerTestChannel.FrontRight, new int[] { 1 })]
+    [InlineData(0x3Fu, SpeakerTestChannel.Center, new int[] { 2 })]
+    [InlineData(0x3Fu, SpeakerTestChannel.Subwoofer, new int[] { 3 })]
+    [InlineData(0x3Fu, SpeakerTestChannel.RearLeft, new int[] { 4 })]
+    [InlineData(0x3Fu, SpeakerTestChannel.RearRight, new int[] { 5 })]
+    [InlineData(0x3Fu, SpeakerTestChannel.SideLeft, new int[] { 4 })]   // 5.1 Rear has one surround pair: Side maps onto Rear
+    [InlineData(0x3Fu, SpeakerTestChannel.SideRight, new int[] { 5 })]
+    [InlineData(0x60Fu, SpeakerTestChannel.SideLeft, new int[] { 4 })]  // 5.1 Side: Rear buttons map onto the side pair
+    [InlineData(0x60Fu, SpeakerTestChannel.RearRight, new int[] { 5 })]
+    [InlineData(0x63Fu, SpeakerTestChannel.RearLeft, new int[] { 4 })]
+    [InlineData(0x63Fu, SpeakerTestChannel.SideLeft, new int[] { 6 })]
+    [InlineData(0x63Fu, SpeakerTestChannel.SideRight, new int[] { 7 })]
+    [InlineData(0x3u, SpeakerTestChannel.FrontLeft, new int[] { 0 })]
+    [InlineData(0x3u, SpeakerTestChannel.Center, new int[] { 0, 1 })]   // Stereo has no dedicated center: both fronts
+    [InlineData(0x3u, SpeakerTestChannel.RearLeft, new int[] { })]
+    [InlineData(0x33u, SpeakerTestChannel.RearLeft, new int[] { 2 })]
+    [InlineData(0x3Fu, SpeakerTestChannel.AllStereoSweep, new int[] { 0, 1, 2, 3, 4, 5 })]
+    public void ResolveOutputChannelIndices_ShouldRouteEachSpeakerToItsOwnInterleavedSlot(uint mask, SpeakerTestChannel channel, int[] expected)
+    {
+        Assert.Equal(expected, SpeakerTestToneService.ResolveOutputChannelIndices(mask, channel));
+    }
+
+    [Fact]
+    public void RenderChannelChimeFrames_On51FloatMixFormat_ShouldPutSignalOnlyInRequestedRearChannel()
+    {
+        const uint mask51Rear = 0x3Fu;
+        const int sampleRate = 48000;
+        const int channels = 6;
+        const int bytesPerSample = 4; // 32-bit IEEE float shared-mode mix format
+
+        byte[] frames = SpeakerTestToneService.RenderChannelChimeFrames(
+            SpeakerTestChannel.RearLeft, mask51Rear, sampleRate, bytesPerSample, isFloat: true, durationSeconds: 0.5);
+
+        int totalFrames = (int)(sampleRate * 0.5);
+        Assert.Equal(totalFrames * channels * bytesPerSample, frames.Length);
+
+        // Well inside the chime envelope: only slot 4 (Rear Left) carries signal; FL/FR/FC/LFE/RR are silent.
+        int frame = 4000;
+        for (int ch = 0; ch < channels; ch++)
+        {
+            float value = BitConverter.ToSingle(frames, (frame * channels + ch) * bytesPerSample);
+            if (ch == 4)
+                Assert.True(Math.Abs(value) > 0.001f, "Rear Left slot should carry the chime");
+            else
+                Assert.Equal(0f, value);
+        }
+
+        // The front stereo pair must stay silent across the whole tone.
+        for (int n = 0; n < totalFrames; n += 97)
+        {
+            Assert.Equal(0f, BitConverter.ToSingle(frames, (n * channels + 0) * bytesPerSample));
+            Assert.Equal(0f, BitConverter.ToSingle(frames, (n * channels + 1) * bytesPerSample));
+        }
+    }
+
+    [Fact]
+    public void RenderChannelChimeFrames_OnStereoCenterFallbackAndAllChannelsChord_ShouldFillExpectedSlots()
+    {
+        // Stereo PCM16: Center maps onto both front channels.
+        byte[] stereo = SpeakerTestToneService.RenderChannelChimeFrames(
+            SpeakerTestChannel.Center, 0x3u, 48000, 2, isFloat: false, durationSeconds: 0.1);
+        Assert.Equal(4800 * 2 * 2, stereo.Length);
+        int n = 500;
+        Assert.NotEqual(0, BitConverter.ToInt16(stereo, (n * 2 + 0) * 2));
+        Assert.NotEqual(0, BitConverter.ToInt16(stereo, (n * 2 + 1) * 2));
+
+        // All-channels chord on 5.1 float: every slot carries the same signal.
+        byte[] all = SpeakerTestToneService.RenderChannelChimeFrames(
+            SpeakerTestChannel.AllStereoSweep, 0x3Fu, 48000, 4, isFloat: true, durationSeconds: 0.1);
+        int frame = 1000;
+        float first = BitConverter.ToSingle(all, (frame * 6 + 0) * 4);
+        Assert.True(Math.Abs(first) > 0.001f);
+        for (int ch = 1; ch < 6; ch++)
+            Assert.Equal(first, BitConverter.ToSingle(all, (frame * 6 + ch) * 4));
+    }
 }

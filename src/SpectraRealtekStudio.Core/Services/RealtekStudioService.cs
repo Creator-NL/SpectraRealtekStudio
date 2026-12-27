@@ -461,10 +461,8 @@ public sealed class RealtekStudioService
         else
             fmt.PhysicalSpeakersMask = fmt.ChannelMask;
 
-        if (PolicyConfig.TryGetUInt32(endpointId, false, RealtekPropertyKeys.EndpointFullRangeSpeakers, out uint fullMask) && fullMask != 0)
-            fmt.FullRangeSpeakersMask = fullMask;
-        else
-            fmt.FullRangeSpeakersMask = fmt.PhysicalSpeakersMask;
+        bool hasFullRangeProperty = PolicyConfig.TryGetUInt32(endpointId, false, RealtekPropertyKeys.EndpointFullRangeSpeakers, out uint fullMask);
+        fmt.FullRangeSpeakersMask = ResolveFullRangeSpeakersMask(hasFullRangeProperty, fullMask);
 
         if (PolicyConfig.TryGetBool(endpointId, false, RealtekPropertyKeys.ExclusiveModeAllowed, out bool exAllowed))
             fmt.ExclusiveModeAllowed = exAllowed;
@@ -475,27 +473,42 @@ public sealed class RealtekStudioService
         return fmt;
     }
 
+    /// <summary>
+    /// Resolves the endpoint's full-range speaker mask from the stored endpoint property.
+    /// Windows stores 0 when no speaker is marked full-range (for example when "Full-range speakers"
+    /// is unchecked in Windows Sound settings); that 0 is a valid value and must be preserved.
+    /// Only a missing/unreadable property falls back to 0 (Windows' own default: no full-range speakers).
+    /// </summary>
+    public static uint ResolveFullRangeSpeakersMask(bool propertyFound, uint storedFullRangeMask)
+        => propertyFound ? storedFullRangeMask : 0u;
+
+    public static int ResolveFormatChannelCount(uint physicalSpeakersMask, int fallbackChannels) => physicalSpeakersMask switch
+    {
+        0x3 => 2,
+        0x33 => 4,
+        0x3F or 0x60F => 6,
+        0x63F => 8,
+        _ => fallbackChannels
+    };
+
     public bool ApplyFormatAndSpeakerConfig(AudioFormatState fmt)
     {
         string id = fmt.EndpointId;
         if (string.IsNullOrWhiteSpace(id))
             return false;
 
+        // Apply the device format first and only update endpoint properties after the Realtek/Windows
+        // policy client has accepted it. A layout the driver rejects (for example 5.1 Surround Side on
+        // codecs/drivers that do not expose it) then returns false and leaves the endpoint untouched.
+        int chCount = ResolveFormatChannelCount(fmt.PhysicalSpeakersMask, fmt.Channels);
+        if (!PolicyConfig.TrySetDeviceFormat(id, chCount, fmt.SampleRate, fmt.ValidBitsPerSample, fmt.PhysicalSpeakersMask))
+            return false;
+
         PolicyConfig.TrySetUInt32(id, false, RealtekPropertyKeys.EndpointPhysicalSpeakers, fmt.PhysicalSpeakersMask);
         PolicyConfig.TrySetUInt32(id, false, RealtekPropertyKeys.EndpointFullRangeSpeakers, fmt.FullRangeSpeakersMask);
         PolicyConfig.TrySetBool(id, false, RealtekPropertyKeys.ExclusiveModeAllowed, fmt.ExclusiveModeAllowed);
         PolicyConfig.TrySetBool(id, false, RealtekPropertyKeys.ExclusiveModePriority, fmt.ExclusiveModePriority);
-
-        int chCount = fmt.PhysicalSpeakersMask switch
-        {
-            0x3 => 2,
-            0x33 => 4,
-            0x3F or 0x60F => 6,
-            0x63F => 8,
-            _ => fmt.Channels
-        };
-
-        return PolicyConfig.TrySetDeviceFormat(id, chCount, fmt.SampleRate, fmt.ValidBitsPerSample, fmt.PhysicalSpeakersMask);
+        return true;
     }
 
     public List<JackPinInfo> QueryLiveJackPins(List<RealtekEndpointInfo>? endpoints = null)

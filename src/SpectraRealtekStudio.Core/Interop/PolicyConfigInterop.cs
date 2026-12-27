@@ -30,37 +30,40 @@ public struct WaveFormatExtensible
     public Guid SubFormat;
 }
 
+// [PreserveSig] is required on every method: without it the COM interop layer converts any
+// failing HRESULT into a COMException instead of returning it, so callers can never inspect the
+// HRESULT, fall back to the other policy client, or report an unsupported format gracefully.
 [ComImport, Guid("d39dffb3-3f1b-4341-97c3-e8415128a834"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 internal interface IRtkPolicyConfigClient
 {
-    int GetMixFormat([MarshalAs(UnmanagedType.LPWStr)] string pwstrDeviceId, out IntPtr ppwfxMixFormat);
-    int GetDeviceFormat([MarshalAs(UnmanagedType.LPWStr)] string pwstrDeviceId, int Format, out IntPtr ppwfxDeviceFormat);
-    int SetDeviceFormat([MarshalAs(UnmanagedType.LPWStr)] string pwstrDeviceId, IntPtr pwfxDeviceFormat, uint iType);
-    int GetProcessingPeriod([MarshalAs(UnmanagedType.LPWStr)] string pwstrDeviceId);
-    int SetProcessingPeriod([MarshalAs(UnmanagedType.LPWStr)] string pwstrDeviceId);
-    int GetShareMode([MarshalAs(UnmanagedType.LPWStr)] string pwstrDeviceId);
-    int SetShareMode([MarshalAs(UnmanagedType.LPWStr)] string pwstrDeviceId);
-    int GetPropertyValue([MarshalAs(UnmanagedType.LPWStr)] string pwstrDeviceId, int keyid, ref PropertyKey key, out PropVariantNative pv);
-    int SetPropertyValue([MarshalAs(UnmanagedType.LPWStr)] string pwstrDeviceId, int keyid, ref PropertyKey key, ref PropVariantNative pv);
-    int SetDefaultEndpoint([MarshalAs(UnmanagedType.LPWStr)] string pwstrDeviceId, int role);
-    int SetEndpointVisibility([MarshalAs(UnmanagedType.LPWStr)] string pwstrDeviceId, int fVisible);
+    [PreserveSig] int GetMixFormat([MarshalAs(UnmanagedType.LPWStr)] string pwstrDeviceId, out IntPtr ppwfxMixFormat);
+    [PreserveSig] int GetDeviceFormat([MarshalAs(UnmanagedType.LPWStr)] string pwstrDeviceId, int Format, out IntPtr ppwfxDeviceFormat);
+    [PreserveSig] int SetDeviceFormat([MarshalAs(UnmanagedType.LPWStr)] string pwstrDeviceId, IntPtr pwfxDeviceFormat, uint iType);
+    [PreserveSig] int GetProcessingPeriod([MarshalAs(UnmanagedType.LPWStr)] string pwstrDeviceId);
+    [PreserveSig] int SetProcessingPeriod([MarshalAs(UnmanagedType.LPWStr)] string pwstrDeviceId);
+    [PreserveSig] int GetShareMode([MarshalAs(UnmanagedType.LPWStr)] string pwstrDeviceId);
+    [PreserveSig] int SetShareMode([MarshalAs(UnmanagedType.LPWStr)] string pwstrDeviceId);
+    [PreserveSig] int GetPropertyValue([MarshalAs(UnmanagedType.LPWStr)] string pwstrDeviceId, int keyid, ref PropertyKey key, out PropVariantNative pv);
+    [PreserveSig] int SetPropertyValue([MarshalAs(UnmanagedType.LPWStr)] string pwstrDeviceId, int keyid, ref PropertyKey key, ref PropVariantNative pv);
+    [PreserveSig] int SetDefaultEndpoint([MarshalAs(UnmanagedType.LPWStr)] string pwstrDeviceId, int role);
+    [PreserveSig] int SetEndpointVisibility([MarshalAs(UnmanagedType.LPWStr)] string pwstrDeviceId, int fVisible);
 }
 
 [ComImport, Guid("f8679f50-850a-41cf-9c72-430f290290c8"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 internal interface IWindowsPolicyConfig
 {
-    int GetMixFormat([MarshalAs(UnmanagedType.LPWStr)] string pwstrDeviceId, out IntPtr ppwfxMixFormat);
-    int GetDeviceFormat([MarshalAs(UnmanagedType.LPWStr)] string pwstrDeviceId, int bDefault, out IntPtr ppwfxDeviceFormat);
-    int ResetDeviceFormat([MarshalAs(UnmanagedType.LPWStr)] string pwstrDeviceId);
-    int SetDeviceFormat([MarshalAs(UnmanagedType.LPWStr)] string pwstrDeviceId, IntPtr pEndpointFormat, IntPtr pMixFormat);
-    int GetProcessingPeriod([MarshalAs(UnmanagedType.LPWStr)] string pwstrDeviceId, int bDefault, out long pmftDefaultPeriod, out long pmftMinimumPeriod);
-    int SetProcessingPeriod([MarshalAs(UnmanagedType.LPWStr)] string pwstrDeviceId, IntPtr pmftPeriod);
-    int GetShareMode([MarshalAs(UnmanagedType.LPWStr)] string pwstrDeviceId, out int pMode);
-    int SetShareMode([MarshalAs(UnmanagedType.LPWStr)] string pwstrDeviceId, IntPtr mode);
-    int GetPropertyValue([MarshalAs(UnmanagedType.LPWStr)] string pwstrDeviceId, int bFxStore, ref PropertyKey key, out PropVariantNative pv);
-    int SetPropertyValue([MarshalAs(UnmanagedType.LPWStr)] string pwstrDeviceId, int bFxStore, ref PropertyKey key, ref PropVariantNative pv);
-    int SetDefaultEndpoint([MarshalAs(UnmanagedType.LPWStr)] string pwstrDeviceId, int role);
-    int SetEndpointVisibility([MarshalAs(UnmanagedType.LPWStr)] string pwstrDeviceId, int bVisible);
+    [PreserveSig] int GetMixFormat([MarshalAs(UnmanagedType.LPWStr)] string pwstrDeviceId, out IntPtr ppwfxMixFormat);
+    [PreserveSig] int GetDeviceFormat([MarshalAs(UnmanagedType.LPWStr)] string pwstrDeviceId, int bDefault, out IntPtr ppwfxDeviceFormat);
+    [PreserveSig] int ResetDeviceFormat([MarshalAs(UnmanagedType.LPWStr)] string pwstrDeviceId);
+    [PreserveSig] int SetDeviceFormat([MarshalAs(UnmanagedType.LPWStr)] string pwstrDeviceId, IntPtr pEndpointFormat, IntPtr pMixFormat);
+    [PreserveSig] int GetProcessingPeriod([MarshalAs(UnmanagedType.LPWStr)] string pwstrDeviceId, int bDefault, out long pmftDefaultPeriod, out long pmftMinimumPeriod);
+    [PreserveSig] int SetProcessingPeriod([MarshalAs(UnmanagedType.LPWStr)] string pwstrDeviceId, IntPtr pmftPeriod);
+    [PreserveSig] int GetShareMode([MarshalAs(UnmanagedType.LPWStr)] string pwstrDeviceId, out int pMode);
+    [PreserveSig] int SetShareMode([MarshalAs(UnmanagedType.LPWStr)] string pwstrDeviceId, IntPtr mode);
+    [PreserveSig] int GetPropertyValue([MarshalAs(UnmanagedType.LPWStr)] string pwstrDeviceId, int bFxStore, ref PropertyKey key, out PropVariantNative pv);
+    [PreserveSig] int SetPropertyValue([MarshalAs(UnmanagedType.LPWStr)] string pwstrDeviceId, int bFxStore, ref PropertyKey key, ref PropVariantNative pv);
+    [PreserveSig] int SetDefaultEndpoint([MarshalAs(UnmanagedType.LPWStr)] string pwstrDeviceId, int role);
+    [PreserveSig] int SetEndpointVisibility([MarshalAs(UnmanagedType.LPWStr)] string pwstrDeviceId, int bVisible);
 }
 
 /// <summary>
@@ -113,16 +116,23 @@ public sealed class PolicyConfigInterop
     {
         pv = default;
         int storeId = fxStore ? 1 : 0;
-        var rtk = CreateRtkClient();
-        if (rtk != null)
+        try
         {
-            return rtk.GetPropertyValue(endpointId, storeId, ref key, out pv);
-        }
+            var rtk = CreateRtkClient();
+            if (rtk != null)
+            {
+                return rtk.GetPropertyValue(endpointId, storeId, ref key, out pv);
+            }
 
-        var win = CreateWinClient();
-        if (win != null)
+            var win = CreateWinClient();
+            if (win != null)
+            {
+                return win.GetPropertyValue(endpointId, storeId, ref key, out pv);
+            }
+        }
+        catch
         {
-            return win.GetPropertyValue(endpointId, storeId, ref key, out pv);
+            // Unexpected COM/interop failure: report as a failed HRESULT instead of crashing callers.
         }
 
         return unchecked((int)0x80004005);
@@ -131,16 +141,23 @@ public sealed class PolicyConfigInterop
     public int SetPropertyRaw(string endpointId, bool fxStore, PropertyKey key, ref PropVariantNative pv)
     {
         int storeId = fxStore ? 1 : 0;
-        var rtk = CreateRtkClient();
-        if (rtk != null)
+        try
         {
-            return rtk.SetPropertyValue(endpointId, storeId, ref key, ref pv);
-        }
+            var rtk = CreateRtkClient();
+            if (rtk != null)
+            {
+                return rtk.SetPropertyValue(endpointId, storeId, ref key, ref pv);
+            }
 
-        var win = CreateWinClient();
-        if (win != null)
+            var win = CreateWinClient();
+            if (win != null)
+            {
+                return win.SetPropertyValue(endpointId, storeId, ref key, ref pv);
+            }
+        }
+        catch
         {
-            return win.SetPropertyValue(endpointId, storeId, ref key, ref pv);
+            // Unexpected COM/interop failure: report as a failed HRESULT instead of crashing callers.
         }
 
         return unchecked((int)0x80004005);
@@ -339,17 +356,36 @@ public sealed class PolicyConfigInterop
         try
         {
             var rtk = CreateRtkClient();
-            if (rtk != null && rtk.GetDeviceFormat(endpointId, 0, out pFormat) == 0 && pFormat != IntPtr.Zero)
+            if (rtk != null)
             {
-                format = Marshal.PtrToStructure<WaveFormatExtensible>(pFormat);
-                return true;
+                try
+                {
+                    if (rtk.GetDeviceFormat(endpointId, 0, out pFormat) == 0 && pFormat != IntPtr.Zero)
+                    {
+                        format = Marshal.PtrToStructure<WaveFormatExtensible>(pFormat);
+                        return true;
+                    }
+                }
+                catch
+                {
+                    // Fall through to the Windows policy config client.
+                }
             }
 
             var win = CreateWinClient();
-            if (win != null && win.GetDeviceFormat(endpointId, 0, out pFormat) == 0 && pFormat != IntPtr.Zero)
+            if (win != null)
             {
-                format = Marshal.PtrToStructure<WaveFormatExtensible>(pFormat);
-                return true;
+                try
+                {
+                    if (win.GetDeviceFormat(endpointId, 0, out pFormat) == 0 && pFormat != IntPtr.Zero)
+                    {
+                        format = Marshal.PtrToStructure<WaveFormatExtensible>(pFormat);
+                        return true;
+                    }
+                }
+                catch
+                {
+                }
             }
             return false;
         }
@@ -388,15 +424,28 @@ public sealed class PolicyConfigInterop
             var rtk = CreateRtkClient();
             if (rtk != null)
             {
-                if (rtk.SetDeviceFormat(endpointId, pWfx, 0) == 0)
-                    return true;
+                try
+                {
+                    if (rtk.SetDeviceFormat(endpointId, pWfx, 0) == 0)
+                        return true;
+                }
+                catch
+                {
+                    // Fall through to the Windows policy config client.
+                }
             }
 
             var win = CreateWinClient();
             if (win != null)
             {
-                if (win.SetDeviceFormat(endpointId, pWfx, IntPtr.Zero) == 0)
-                    return true;
+                try
+                {
+                    if (win.SetDeviceFormat(endpointId, pWfx, IntPtr.Zero) == 0)
+                        return true;
+                }
+                catch
+                {
+                }
             }
             return false;
         }
