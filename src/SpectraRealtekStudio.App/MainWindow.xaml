@@ -1162,7 +1162,8 @@
                                         <ComboBoxItem Content="Stereo (2.0 — Front L/R)" Tag="3"/>
                                         <ComboBoxItem Content="Quadraphonic (4.0 — Front L/R + Rear L/R)" Tag="51"/>
                                         <ComboBoxItem Content="5.1 Surround (Front L/R/C + Sub + Rear L/R)" Tag="63"/>
-                                        <ComboBoxItem Content="5.1 Surround Side (Front L/R/C + Sub + Side L/R)" Tag="1551"/>
+                                        <ComboBoxItem Content="5.1 Surround Side (Front L/R/C + Sub + Side L/R)" Tag="1551"
+                                                      ToolTip="Requires a driver that exposes a 5.1 side-speaker layout; many Realtek codecs reject it. If Apply reports it was rejected, use 5.1 Surround (Rear) and retask the surround jack to Rear Speaker Out."/>
                                         <ComboBoxItem Content="7.1 Surround (Front L/R/C + Sub + Rear L/R + Side L/R)" Tag="1599"/>
                                     </ComboBox>
 
@@ -1191,7 +1192,7 @@
                                         </StackPanel>
                                     </Grid>
 
-                                    <CheckBox x:Name="ChkFullRangeFront" Content="Full-Range Front Left and Right Speakers" IsChecked="True"
+                                    <CheckBox x:Name="ChkFullRangeFront" Content="Full-Range Front Left and Right Speakers"
                                               ToolTip="Check if your Front L/R speakers can reproduce deep bass on their own; uncheck if you rely on a Subwoofer via Bass Management"/>
                                     <CheckBox x:Name="ChkFullRangeSurround" Content="Full-Range Surround Speakers"
                                               ToolTip="Check if your Rear/Side surround speakers are full-size towers capable of handling full bass"/>

@@ -2262,10 +2262,30 @@ public partial class MainWindow : Window
             ExclusiveModePriority = ChkExclusivePriority.IsChecked == true
         };
 
-        bool ok = _studio.ApplyFormatAndSpeakerConfig(fmt);
-        SetStatus(ok
-            ? $"Applied Speaker Config ({fmt.SpeakerConfigurationName}) & Format ({bitDepth}-bit, {sampleRate:N0} Hz)."
-            : $"Applied Speaker Properties ({fmt.SpeakerConfigurationName}); note: shared format change may require closing active audio streams.");
+        bool ok;
+        try
+        {
+            ok = _studio.ApplyFormatAndSpeakerConfig(fmt);
+        }
+        catch (Exception ex)
+        {
+            // Never let a failed/unsupported format change take down the app.
+            SetStatus($"Could not apply speaker format ({fmt.SpeakerConfigurationName}): {ex.Message}");
+            return;
+        }
+
+        if (ok)
+        {
+            SetStatus($"Applied Speaker Config ({fmt.SpeakerConfigurationName}) & Format ({bitDepth}-bit, {sampleRate:N0} Hz).");
+        }
+        else if (mask == 0x60Fu)
+        {
+            SetStatus("5.1 Surround Side was rejected by the Realtek/Windows driver and nothing was changed. Use 5.1 Surround (Rear) and retask the surround jack to Rear Speaker Out instead.");
+        }
+        else
+        {
+            SetStatus($"The Realtek/Windows driver rejected {fmt.SpeakerConfigurationName} ({bitDepth}-bit, {sampleRate:N0} Hz); the previous format was left unchanged.");
+        }
     }
 
     private async void BtnTestSpeakerChannel_Click(object sender, RoutedEventArgs e)
@@ -2274,7 +2294,12 @@ public partial class MainWindow : Window
         {
             var channel = (SpeakerTestChannel)Math.Clamp(chIdx, 0, 8);
             SetStatus($"Playing test tone on {btn.Content}...");
-            await _studio.TestTones.PlayChannelTestToneAsync(channel);
+            // Play through the selected Realtek endpoint as true multichannel audio so the tone lands
+            // on the requested speaker instead of the front stereo pair.
+            await _studio.TestTones.PlayChannelTestToneAsync(channel, _activePlaybackEndpoint?.EndpointId);
+            string detail = _studio.TestTones.LastChannelTestStatus;
+            if (!string.IsNullOrWhiteSpace(detail))
+                SetStatus(detail);
         }
     }
 

@@ -2,7 +2,14 @@
 
 All notable changes to **Spectra Realtek Studio** are documented in this file.
 
-## [1.1.2] — 2026-11-30
+## [Unreleased]
+
+### Fixed
+- **Fixed Crash When Applying an Unsupported Speaker Layout (e.g. 5.1 Surround Side)**: Added `[PreserveSig]` to the Realtek/Windows policy-config COM interfaces and guarded the policy calls and Apply handler, so a rejected `SetDeviceFormat` (such as `0x80070490` for 5.1 Surround Side on Realtek ALC897 driver 6.0.10007.1) now shows an explanatory status message instead of throwing an unhandled `COMException` and closing the app. Endpoint properties are only written after the new device format has been accepted, so a rejected layout leaves the existing configuration untouched.
+- **Fixed Full-Range Speaker Checkboxes Re-Enabling Themselves**: `ReadFormatState` no longer treats a stored `PKEY_AudioEndpoint_FullRangeSpeakers` value of `0` (meaning "no full-range speakers", as set when the boxes are unchecked in Windows Sound) as missing and no longer falls back to the physical speaker mask. Unchecking **Full-Range Front** / **Full-Range Surround** and clicking Apply now persists and survives refreshes.
+- **Fixed Interactive Speaker Channel Test Only Playing Through the Front Stereo Pair**: Each channel button now renders a multichannel `WAVEFORMATEXTENSIBLE` buffer matching the selected endpoint's shared-mode mix format and plays it through WASAPI, writing the chime only to the requested channel slot (Rear Left/Right → rear pair, Center → center, Subwoofer → LFE). Side buttons map onto the rear pair on 5.1 Rear layouts (and vice versa on 5.1 Side); Center/Subwoofer fall back to both front channels on stereo endpoints. The status bar reports the channel slot used.
+
+## [1.1.2] - 2026-11-30
 
 ### Fixed
 - **Fixed Global Hotkeys Blocking Polish & European `AltGr` Characters (GitHub Issue `#6`)**:
