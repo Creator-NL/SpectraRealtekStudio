@@ -549,28 +549,7 @@ public sealed class SpeakerTestToneService
                 return false;
 
             bool mappedNearest = IndexOfChannelBit(channelMask, ChannelBitForSpeaker(channel)) < 0;
-            string layout = channelMask switch
-            {
-                0x3u => "stereo",
-                0x33u => "quad",
-                0x3Fu => "5.1 surround",
-                0x60Fu => "5.1 surround side",
-                0x63Fu => "7.1 surround",
-                _ => $"0x{channelMask:X} layout"
-            };
-
-            if (channel == SpeakerTestChannel.AllStereoSweep)
-            {
-                _lastChannelTestStatus = $"Played test chord on all {channels} output channels ({layout}).";
-            }
-            else if (mappedNearest)
-            {
-                _lastChannelTestStatus = $"Played {SpeakerDisplayName(channel)} on output channel {targets[0] + 1} of {channels} ({layout}; this layout has no separate channel for it, so the nearest surround/centre channel was used).";
-            }
-            else
-            {
-                _lastChannelTestStatus = $"Played {SpeakerDisplayName(channel)} on output channel {targets[0] + 1} of {channels} ({layout}).";
-            }
+            _lastChannelTestStatus = FormatChannelTestStatus(channel, channelMask, channels, targets, mappedNearest);
 
             return true;
         }
@@ -582,6 +561,65 @@ public sealed class SpeakerTestToneService
         {
             if (pMixFormat != IntPtr.Zero)
                 Marshal.FreeCoTaskMem(pMixFormat);
+            ReleaseComObjectSafe(renderClient);
+            ReleaseComObjectSafe(audioClient);
+            ReleaseComObjectSafe(device);
+            ReleaseComObjectSafe(enumerator);
+        }
+    }
+
+    /// <summary>
+    /// Formats a clear status-bar description of which WASAPI output channel slot(s) received the test chime.
+    /// </summary>
+    public static string FormatChannelTestStatus(
+        SpeakerTestChannel channel,
+        uint channelMask,
+        int channels,
+        int[] targets,
+        bool mappedNearest)
+    {
+        string layout = channelMask switch
+        {
+            0x3u => "stereo",
+            0x33u => "quad",
+            0x3Fu => "5.1 surround",
+            0x60Fu => "5.1 surround side",
+            0x63Fu => "7.1 surround",
+            _ => $"0x{channelMask:X} layout"
+        };
+
+        if (channel == SpeakerTestChannel.AllStereoSweep)
+        {
+            return $"Played test chord on all {channels} output channels ({layout}).";
+        }
+
+        string slotText = targets.Length switch
+        {
+            0 => "no output channel",
+            1 => $"output channel {targets[0] + 1} of {channels}",
+            2 => $"output channels {targets[0] + 1} & {targets[1] + 1} of {channels}",
+            _ => $"output channels {string.Join(", ", Array.ConvertAll(targets, t => (t + 1).ToString()))} of {channels}"
+        };
+
+        if (mappedNearest)
+        {
+            return $"Played {SpeakerDisplayName(channel)} on {slotText} ({layout}; this layout has no separate channel for it, so the nearest surround/centre channel was used).";
+        }
+
+        return $"Played {SpeakerDisplayName(channel)} on {slotText} ({layout}).";
+    }
+
+    private static void ReleaseComObjectSafe(object? comObj)
+    {
+        if (comObj != null && Marshal.IsComObject(comObj))
+        {
+            try
+            {
+                Marshal.ReleaseComObject(comObj);
+            }
+            catch
+            {
+            }
         }
     }
 

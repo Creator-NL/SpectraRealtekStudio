@@ -852,14 +852,7 @@ public partial class MainWindow : Window
 
             // Tab 3: Format, Speakers & Room Correction
             var fmt = _studio.ReadFormatState(id);
-            SelectComboItemByTag(CmbSpeakerLayout, fmt.PhysicalSpeakersMask.ToString(CultureInfo.InvariantCulture), 0);
-            SelectComboItemByTag(CmbSampleRate, fmt.SampleRate.ToString(CultureInfo.InvariantCulture), 1);
-            SelectComboItemByTag(CmbBitDepth, (fmt.ValidBitsPerSample <= 16 ? 16 : 24).ToString(CultureInfo.InvariantCulture), 1);
-
-            ChkFullRangeFront.IsChecked = (fmt.FullRangeSpeakersMask & 0x3) != 0;
-            ChkFullRangeSurround.IsChecked = (fmt.FullRangeSpeakersMask & 0x63C) != 0;
-            ChkExclusiveAllowed.IsChecked = fmt.ExclusiveModeAllowed;
-            ChkExclusivePriority.IsChecked = fmt.ExclusiveModePriority;
+            ApplyFormatStateToUi(fmt);
 
             ChkRoomCorrectionEnable.IsChecked = _currentPlaybackState.RoomCorrectionEnabled;
             for (int i = 0; i < 8; i++)
@@ -2234,6 +2227,27 @@ public partial class MainWindow : Window
     // TAB 3: SPEAKER CONFIG, FORMAT, CHANNEL TEST & ROOM CORRECTION
     // =========================================================================
 
+    private void ApplyFormatStateToUi(AudioFormatState fmt)
+    {
+        bool prevSuppress = _suppressUiEvents;
+        _suppressUiEvents = true;
+        try
+        {
+            SelectComboItemByTag(CmbSpeakerLayout, fmt.PhysicalSpeakersMask.ToString(CultureInfo.InvariantCulture), 0);
+            SelectComboItemByTag(CmbSampleRate, fmt.SampleRate.ToString(CultureInfo.InvariantCulture), 1);
+            SelectComboItemByTag(CmbBitDepth, (fmt.ValidBitsPerSample <= 16 ? 16 : 24).ToString(CultureInfo.InvariantCulture), 1);
+
+            ChkFullRangeFront.IsChecked = (fmt.FullRangeSpeakersMask & 0x3) != 0;
+            ChkFullRangeSurround.IsChecked = (fmt.FullRangeSpeakersMask & 0x63C) != 0;
+            ChkExclusiveAllowed.IsChecked = fmt.ExclusiveModeAllowed;
+            ChkExclusivePriority.IsChecked = fmt.ExclusiveModePriority;
+        }
+        finally
+        {
+            _suppressUiEvents = prevSuppress;
+        }
+    }
+
     private void BtnApplyFormatAndSpeakers_Click(object sender, RoutedEventArgs e)
     {
         if (_activePlaybackEndpoint == null)
@@ -2269,22 +2283,32 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            // Never let a failed/unsupported format change take down the app.
-            SetStatus($"Could not apply speaker format ({fmt.SpeakerConfigurationName}): {ex.Message}");
+            // Never let a failed/unsupported format change take down the app; revert controls to active format.
+            var activeOnErr = _studio.ReadFormatState(_activePlaybackEndpoint.EndpointId);
+            ApplyFormatStateToUi(activeOnErr);
+            SetStatus($"Could not apply speaker format ({fmt.SpeakerConfigurationName}): {ex.Message} Reverted to active format ({activeOnErr.SpeakerConfigurationName}, {activeOnErr.FormatSummary}).");
             return;
         }
 
+        // Always re-read actual endpoint state so the UI mirrors what Windows/Realtek really has active.
+        var actual = _studio.ReadFormatState(_activePlaybackEndpoint.EndpointId);
+        ApplyFormatStateToUi(actual);
+
         if (ok)
         {
-            SetStatus($"Applied Speaker Config ({fmt.SpeakerConfigurationName}) & Format ({bitDepth}-bit, {sampleRate:N0} Hz).");
+            SetStatus($"Applied Speaker Config ({actual.SpeakerConfigurationName}) & Format ({bitDepth}-bit, {sampleRate:N0} Hz).");
         }
         else if (mask == 0x60Fu)
         {
-            SetStatus("5.1 Surround Side was rejected by the Realtek/Windows driver and nothing was changed. Use 5.1 Surround (Rear) and retask the surround jack to Rear Speaker Out instead.");
+            SetStatus($"Driver rejected 5.1 Side ({bitDepth}-bit, {sampleRate:N0} Hz) — reverted to {actual.SpeakerConfigurationName} ({actual.FormatSummary}). Try 5.1 Rear or lower Hz.");
+        }
+        else if (mask == 0x3Fu)
+        {
+            SetStatus($"Driver rejected 5.1 Rear ({bitDepth}-bit, {sampleRate:N0} Hz) — reverted to {actual.SpeakerConfigurationName} ({actual.FormatSummary}). Try 5.1 Side or lower Hz.");
         }
         else
         {
-            SetStatus($"The Realtek/Windows driver rejected {fmt.SpeakerConfigurationName} ({bitDepth}-bit, {sampleRate:N0} Hz); the previous format was left unchanged.");
+            SetStatus($"Driver rejected {fmt.SpeakerConfigurationName} ({bitDepth}-bit, {sampleRate:N0} Hz) — reverted to {actual.SpeakerConfigurationName} ({actual.FormatSummary}).");
         }
     }
 

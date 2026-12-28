@@ -744,4 +744,21 @@ public class RealtekStudioTests
         for (int ch = 1; ch < 6; ch++)
             Assert.Equal(first, BitConverter.ToSingle(all, (frame * 6 + ch) * 4));
     }
+
+    [Fact]
+    public void FormatChannelTestStatus_ShouldReportSingleAndDualChannelSlotsAccurately()
+    {
+        string stereoCenter = SpeakerTestToneService.FormatChannelTestStatus(
+            SpeakerTestChannel.Center, 0x3u, 2, new[] { 0, 1 }, mappedNearest: true);
+        Assert.Contains("output channels 1 & 2 of 2", stereoCenter);
+        Assert.Contains("stereo", stereoCenter);
+
+        string rearOn51 = SpeakerTestToneService.FormatChannelTestStatus(
+            SpeakerTestChannel.RearLeft, 0x3Fu, 6, new[] { 4 }, mappedNearest: false);
+        Assert.Equal("Played Rear Left on output channel 5 of 6 (5.1 surround).", rearOn51);
+
+        string allOn51 = SpeakerTestToneService.FormatChannelTestStatus(
+            SpeakerTestChannel.AllStereoSweep, 0x3Fu, 6, new[] { 0, 1, 2, 3, 4, 5 }, mappedNearest: true);
+        Assert.Equal("Played test chord on all 6 output channels (5.1 surround).", allOn51);
+    }
 }
